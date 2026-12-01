@@ -798,12 +798,14 @@ function tap(x, y, z, dir, mat = M.brass) {   // dir: unit [dx,dz] the spout poi
   for (const z of [0.6, 1.2, 1.8]) bx(0.6, 0.603, 0.1, 0.86, z - 0.003, z + 0.003, M.groove, { cast: false });
   for (const x of [1.2, 1.8, 2.4, 3.0]) bx(x - 0.003, x + 0.003, 0.1, 0.86, 2.397, 2.4, M.groove, { cast: false });
   bx(0.6, 0.604, 0.82, 0.85, 0, 2.4, M.dark, { cast: false }); bx(0.6, 3.35, 0.82, 0.85, 2.396, 2.4, M.dark, { cast: false });
-  bx(3.35, 4.26, 0, 2.88, 2.4, 3.0, M.oak);
+  bx(3.35, 4.26, 0, H, 2.4, 3.0, M.oak);
   bx(3.45, 4.20, 0.95, 1.55, 2.394, 2.4, M.blackGlass); bx(3.45, 4.20, 1.6, 1.62, 2.39, 2.4, M.dark);
-  bx(3.82, 3.826, 0.05, 2.85, 2.394, 2.4, M.groove, { cast: false });
+  bx(3.82, 3.826, 0.05, H, 2.394, 2.4, M.groove, { cast: false }); bx(3.35, 4.26, 2.38, 2.386, 2.394, 2.4, M.groove, { cast: false });
   bx(3.74, 3.76, 1.75, 2.35, 2.37, 2.394, M.brass); bx(3.88, 3.90, 1.75, 2.35, 2.37, 2.394, M.brass);
   // uppers, under-cabinet light, backsplash
-  bx(0.6, 3.35, 1.55, 2.35, 2.65, 3.0, M.oak); bx(0, 0.35, 1.55, 2.35, 1.92, 3.0, M.oak);
+  bx(0.6, 3.35, 1.55, H, 2.65, 3.0, M.oak); bx(0, 0.35, 1.55, H, 1.92, 3.0, M.oak);   // upper cabinets run to the ceiling
+  for (const x of [0.6, 1.2, 1.8, 2.4, 3.0]) bx(x - 0.003, x + 0.003, 1.55, H, 2.644, 2.65, M.groove, { cast: false });
+  bx(0.6, 3.35, 2.38, 2.386, 2.644, 2.65, M.groove, { cast: false }); bx(0.344, 0.35, 2.38, 2.386, 1.92, 2.65, M.groove, { cast: false });
   bx(0.62, 3.33, 1.545, 1.553, 2.68, 2.72, M.led, { cast: false });
   bx(0.35, 3.35, 0.92, 1.55, 2.98, 3.0, M.quartz, { cast: false });
   bx(0, 0.02, 0.92, 1.05, 0, 1.92, M.quartz, { cast: false }); bx(0, 0.02, 0.92, 1.55, 1.86, 2.98, M.quartz, { cast: false });
@@ -832,36 +834,40 @@ function tap(x, y, z, dir, mat = M.brass) {   // dir: unit [dx,dz] the spout poi
 
 /* ---------------- living room ---------------- */
 {
-  bx(5.3, 8.05, 0, 0.012, 1.75, 5.55, M.rug, { cast: false });
-  // L-sofa, 3.00 m long: back to the west, chaise to the north, facing the TV wall
+  bx(5.0, 8.45, 0, 0.012, 2.2, 5.45, M.rug, { cast: false });
+  // L-sofa, 3.00 m long: back against the east (party) wall, chaise to the north, facing the TV on the west wall
   {
-    const z0 = 1.85, z1 = 4.85, L = z1 - z0, zc = (z0 + z1) / 2;
-    bx(5.5, 6.35, 0, 0.1, z0 + 0.1, z1 - 0.05, M.dark); bx(6.35, 7.2, 0, 0.1, z0 + 0.1, z0 + 0.9, M.dark);
-    box(0.95, 0.3, L, M.fabOat, 5.925, 0.1, zc, { round: 0.04 });
-    box(0.85, 0.3, 0.95, M.fabOat, 6.825, 0.1, z0 + 0.475, { round: 0.04 });
-    box(0.2, 0.42, L, M.fabOat, 5.55, 0.35, zc, { round: 0.06 });
-    box(1.8, 0.42, 0.2, M.fabOat, 6.35, 0.35, z0 + 0.1, { round: 0.06 });
-    box(0.95, 0.24, 0.2, M.fabOat, 5.925, 0.38, z1 - 0.1, { round: 0.07 });
-    for (const z of [z0 + 0.66, z0 + 1.5, z0 + 2.34]) box(0.7, 0.13, 0.82, M.fabOat, 6.03, 0.4, z, { round: 0.06 });
-    box(0.82, 0.13, 0.78, M.fabOat, 6.83, 0.4, z0 + 0.58, { round: 0.06 });
-    for (const z of [z0 + 0.62, z0 + 1.5, z0 + 2.36]) box(0.18, 0.42, 0.8, M.fabOat, 5.72, 0.48, z, { round: 0.08, rotZ: -0.12 });
-    box(0.75, 0.42, 0.18, M.fabOat, 6.82, 0.48, z0 + 0.27, { round: 0.08, rotX: 0.12 });
-    box(0.45, 0.42, 0.14, M.fabRust, 5.86, 0.55, z0 + 0.5, { round: 0.07, rotY: 0.5, rotZ: -0.15 });
-    box(0.42, 0.4, 0.14, M.fabSage, 5.86, 0.55, z1 - 0.5, { round: 0.07, rotY: -0.4, rotZ: -0.15 });
-    box(0.42, 0.4, 0.14, M.linen, 7.0, 0.55, z0 + 0.4, { round: 0.07, rotY: 0.2 });
-    solid(5.45, z0, 6.4, z1); solid(6.4, z0, 7.25, z0 + 0.95); blob(6.2, zc, 2.3, L + 0.5, 0.003, 0.35);
+    const z0 = 2.4, z1 = 5.4, L = z1 - z0, zc = (z0 + z1) / 2;
+    const X = x => 14.11 - x;                                   // mirror of the original west-facing layout
+    const bxm = (x0, x1, ...r) => bx(X(x1), X(x0), ...r);
+    bxm(5.5, 6.35, 0, 0.1, z0 + 0.1, z1 - 0.05, M.dark); bxm(6.35, 7.2, 0, 0.1, z0 + 0.1, z0 + 0.9, M.dark);
+    box(0.95, 0.3, L, M.fabOat, X(5.925), 0.1, zc, { round: 0.04 });
+    box(0.85, 0.3, 0.95, M.fabOat, X(6.825), 0.1, z0 + 0.475, { round: 0.04 });
+    box(0.2, 0.42, L, M.fabOat, X(5.55), 0.35, zc, { round: 0.06 });
+    box(1.8, 0.42, 0.2, M.fabOat, X(6.35), 0.35, z0 + 0.1, { round: 0.06 });
+    box(0.95, 0.24, 0.2, M.fabOat, X(5.925), 0.38, z1 - 0.1, { round: 0.07 });
+    for (const z of [z0 + 0.66, z0 + 1.5, z0 + 2.34]) box(0.7, 0.13, 0.82, M.fabOat, X(6.03), 0.4, z, { round: 0.06 });
+    box(0.82, 0.13, 0.78, M.fabOat, X(6.83), 0.4, z0 + 0.58, { round: 0.06 });
+    for (const z of [z0 + 0.62, z0 + 1.5, z0 + 2.36]) box(0.18, 0.42, 0.8, M.fabOat, X(5.72), 0.48, z, { round: 0.08, rotZ: 0.12 });
+    box(0.75, 0.42, 0.18, M.fabOat, X(6.82), 0.48, z0 + 0.27, { round: 0.08, rotX: 0.12 });
+    box(0.45, 0.42, 0.14, M.fabRust, X(5.86), 0.55, z0 + 0.5, { round: 0.07, rotY: -0.5, rotZ: 0.15 });
+    box(0.42, 0.4, 0.14, M.fabSage, X(5.86), 0.55, z1 - 0.5, { round: 0.07, rotY: 0.4, rotZ: 0.15 });
+    box(0.42, 0.4, 0.14, M.linen, X(7.0), 0.55, z0 + 0.4, { round: 0.07, rotY: -0.2 });
+    solid(X(6.4), z0, X(5.45), z1); solid(X(7.25), z0, X(6.4), z0 + 0.95); blob(X(6.2), zc, 2.3, L + 0.5, 0.003, 0.35);
   }
   // travertine coffee table + styling
-  bx(6.75, 7.6, 0, 0.36, 3.05, 3.95, M.travertine, { round: 0.03 }); solid(6.75, 3.05, 7.6, 3.95); blob(7.17, 3.5, 1.2, 1.2);
-  bx(6.9, 7.2, 0.36, 0.4, 3.2, 3.45, M.fabCharcoal); bx(6.92, 7.17, 0.4, 0.43, 3.22, 3.43, M.linen);
-  sph(0.09, M.ceramic, 7.35, 0.45, 3.7, { sy: 1.1 }); cyl(0.12, 0.1, 0.05, M.walnut, 7.35, 0.36, 3.35);
-  // fluted oak TV wall, floating console, TV
-  bx(8.70, 8.71, 0, H, 1.6, 5.3, M.oakDark);
-  for (let z = 1.62; z < 5.28; z += 0.055) bx(8.675, 8.70, 0, H, z, z + 0.038, M.oakPlain);
-  bx(8.25, 8.675, 0.25, 0.62, 2.25, 4.55, M.walnut); bx(8.25, 8.253, 0.27, 0.6, 3.396, 3.404, M.groove, { cast: false }); solid(8.25, 2.25, 8.71, 4.55);
-  blob(8.45, 3.4, 0.7, 2.6, 0.003, 0.18);
-  bx(8.61, 8.655, 1.06, 1.88, 2.67, 4.13, M.screen);
-  sph(0.1, M.ceramic, 8.45, 0.75, 2.6, { sy: 1.4 }); books(8.3, 0.62, 3.9, 'z', 9, 17, 0.2);
+  { const x0 = 6.6, z0 = 3.65;
+    bx(x0, x0 + 0.85, 0, 0.36, z0, z0 + 0.9, M.travertine, { round: 0.03 }); solid(x0, z0, x0 + 0.85, z0 + 0.9); blob(x0 + 0.42, z0 + 0.45, 1.2, 1.2);
+    bx(x0 + 0.4, x0 + 0.7, 0.36, 0.4, z0 + 0.15, z0 + 0.4, M.fabCharcoal); bx(x0 + 0.42, x0 + 0.67, 0.4, 0.43, z0 + 0.17, z0 + 0.38, M.linen);
+    sph(0.09, M.ceramic, x0 + 0.25, 0.45, z0 + 0.65, { sy: 1.1 }); cyl(0.12, 0.1, 0.05, M.walnut, x0 + 0.25, 0.36, z0 + 0.3); }
+  // fluted oak TV wall on the west wall (stub + bathroom wall), floating console, TV
+  { const X = x => 13.07 - x, dz = 0.5;
+    bx(4.36, 4.37, 0, H, 2.36, 5.45, M.oakDark);
+    for (let z = 2.38; z < 5.42; z += 0.055) bx(4.37, 4.395, 0, H, z, z + 0.038, M.oakPlain);
+    bx(X(8.675), X(8.25), 0.25, 0.62, 2.25 + dz, 4.55 + dz, M.walnut); bx(X(8.253), X(8.25), 0.27, 0.6, 3.396 + dz, 3.404 + dz, M.groove, { cast: false }); solid(4.36, 2.25 + dz, X(8.25), 4.55 + dz);
+    blob(X(8.45), 3.4 + dz, 0.7, 2.6, 0.003, 0.18);
+    bx(X(8.655), X(8.61), 1.06, 1.88, 2.67 + dz, 4.13 + dz, M.screen);
+    sph(0.1, M.ceramic, X(8.45), 0.75, 2.6 + dz, { sy: 1.4 }); books(X(8.3), 0.62, 3.9 + dz, 'z', 9, 17, 0.2); }
   plant(8.3, 1.2, 1.25, M.terracotta, M.olive, 8);
   // cove light along the north soffit + sheer curtains
   bx(4.53, 8.71, 2.74, H, 0.76, 1.06, M.ceiling, { parent: ceilGroup });
@@ -968,8 +974,6 @@ solid(-0.37, 3.25, -0.3, 5.25);
   for (const x of [0.85, 3.15]) { bx(x - 0.05, x + 0.05, 1.45, 1.47, 11.69, 11.72, M.brass); sph(0.06, M.shade, x, 1.4, 11.8); }
   bx(0.55, 3.45, 0, 0.012, 12.6, 14.3, M.rug, { cast: false });
   frame(2.0, 1.85, 11.625, 1.3, 0.75, 'x', M.art1);
-  armchair(0.55, 13.85, Math.PI * 0.75, M.fabOat);
-  cyl(0.2, 0.2, 0.02, M.walnut, 1.25, 0.5, 14.1); cyl(0.025, 0.025, 0.5, M.blackMetal, 1.25, 0, 14.1, { seg: 8 });
   bx(4.08, 4.54, 0, 0.8, 13.15, 14.35, M.oak); solid(4.08, 13.15, 4.54, 14.35); blob(4.3, 13.75, 0.7, 1.4, 0.003, 0.22);
   for (const y of [0.27, 0.53]) bx(4.077, 4.08, y - 0.003, y + 0.003, 13.17, 14.33, M.groove, { cast: false });
   sph(0.08, M.ceramic, 4.3, 0.92, 13.4, { sy: 1.5 }); books(4.15, 0.8, 13.9, 'z', 6, 41, 0.25);
@@ -1166,7 +1170,7 @@ const ROOMS = [
   { name: 'Bathroom', size: '3.62 × 2.30 m', r: [[0.64, 4.26, 3.10, 5.40]], spawn: [3.78, 4.95, 1.45, -0.15] },
   { name: 'Corridor', size: '1.15 m wide', r: [[3.39, 4.54, 8.62, 11.41]], spawn: [3.95, 8.9, 3.14, -0.05] },
   { name: 'Kitchen', size: '4.30 × 3.00 m', r: [[0, 4.45, 0, 3.0]], spawn: [3.95, 1.75, 1.57, -0.15] },
-  { name: 'Living room', size: '4.35 × 7.86 m', r: [[4.36, 8.71, 0.76, 5.6]], spawn: [4.95, 5.5, -0.62, -0.08] },
+  { name: 'Living room', size: '4.35 × 7.86 m', r: [[4.36, 8.71, 0.76, 5.6]], spawn: [5.25, 5.45, -0.95, -0.08] },
   { name: 'Dining & entry', size: '5.35 m wide', r: [[3.36, 8.71, 5.5, 8.62]], spawn: [7.7, 6.75, 0.55, -0.08] },
   { name: 'Balcony', size: '12.0 m² · faces north', r: [[-0.40, 4.53, -1.40, -0.30], [4.53, 8.05, -1.40, 0.46]], spawn: [6.35, 0.2, 0, -0.05] },
   { name: 'Building landing', size: '', r: [[7.24, 8.96, 7.40, 10.0]], spawn: [7.7, 9.35, 0, -0.03] },
