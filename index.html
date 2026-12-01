@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>3D Home Tour</title>
 <style>
   :root{
@@ -43,6 +43,25 @@
   .label:hover{outline:2px solid var(--accent)}
   .tag{pointer-events:none;background:rgba(30,28,25,.78);color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap}
   .hidden{display:none!important}
+  /* ---- touch devices ---- */
+  #stick{position:fixed;left:calc(24px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;z-index:5;touch-action:none;display:none;
+    background:radial-gradient(circle,rgba(255,255,255,.10),rgba(255,255,255,.22));border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 18px rgba(0,0,0,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .touch-only{display:none}
+  body.touch .touch-only{display:block}
+  body.touch .keys.touch-only{display:grid}
+  body.touch .desk-only{display:none!important}
+  body.touch.walking #stick{display:block}
+  body.touch #hint{top:calc(96px + env(safe-area-inset-top));bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:none;width:auto;max-width:min(300px,calc(100vw - 24px));white-space:normal;text-align:left;font-size:11px;padding:6px 10px;opacity:.9}
+  body.touch.walking.started #hint{display:none}
+  body.touch #controls{top:auto;bottom:calc(16px + env(safe-area-inset-bottom));right:calc(16px + env(safe-area-inset-right))}
+  body.touch #controls button{padding:12px 14px}
+  body.touch kbd{display:none}
+  body.touch #info{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));padding:8px 12px;max-width:calc(100vw - 24px)}
+  body.touch #mapWrap{bottom:auto;left:auto;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+  @media (max-width:640px){ body.touch #hint{top:calc(70px + env(safe-area-inset-top))} body.touch #controls{flex-direction:column} .label span{display:none} }
+  html,body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  @media (max-width:640px){ #info h1{font-size:13px} #info .sub{display:none} .label{padding:4px 7px} .label b{font-size:11px} .label span{font-size:10px} }
   @media (max-width:640px){ #mapWrap{display:none} #hint{white-space:normal;width:calc(100vw - 32px);text-align:center} }
 </style>
 <script type="importmap">
@@ -70,12 +89,20 @@
 <div id="mapWrap" class="panel"><canvas id="minimap"></canvas></div>
 <div id="hint" class="panel">Click to look around · WASD to move · Shift to run · Esc to release the mouse</div>
 
+<div id="stick"><div id="knob"></div></div>
 <div id="overlay">
   <div class="card">
     <h2>Welcome home</h2>
     <p>You're on the landing at the front door.</p>
-    <p><b>Click anywhere to start walking.</b></p>
-    <div class="keys">
+    <p class="desk-only"><b>Click anywhere to start walking.</b></p>
+    <p class="touch-only"><b>Tap anywhere to start walking.</b></p>
+    <div class="keys touch-only" id="touchKeys">
+      <span>Move</span><span>Joystick, bottom left</span>
+      <span>Look</span><span>Drag anywhere</span>
+      <span>Run</span><span>Push the joystick to the edge</span>
+      <span>Dollhouse</span><span>Button, bottom right</span>
+    </div>
+    <div class="keys desk-only">
       <span>Move</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</span>
       <span>Look</span><span>Mouse</span>
       <span>Run</span><span><kbd>Shift</kbd></span>
@@ -108,10 +135,12 @@ const H = 2.9;
 const EYE = 1.6;
 const params = new URLSearchParams(location.search);
 const SHOT = params.has('shot');
+const TOUCH = params.has('touch') || matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches;
+if (TOUCH) document.body.classList.add('touch');
 
 /* ---------------- renderer / scene ---------------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -804,31 +833,28 @@ function tap(x, y, z, dir, mat = M.brass) {   // dir: unit [dx,dz] the spout poi
 /* ---------------- living room ---------------- */
 {
   bx(5.3, 8.05, 0, 0.012, 1.75, 5.55, M.rug, { cast: false });
-  // L-sofa: back to the west, chaise to the north, facing the TV wall
-  bx(5.5, 7.2, 0, 0.1, 1.95, 2.8, M.dark); bx(5.5, 6.35, 0, 0.1, 1.95, 4.65, M.dark);
-  box(0.95, 0.3, 2.8, M.fabOat, 5.925, 0.1, 3.3, { round: 0.04 });
-  box(0.85, 0.3, 0.95, M.fabOat, 6.825, 0.1, 2.375, { round: 0.04 });
-  box(0.2, 0.42, 2.8, M.fabOat, 5.55, 0.35, 3.3, { round: 0.06 });
-  box(1.8, 0.42, 0.2, M.fabOat, 6.35, 0.35, 2.0, { round: 0.06 });
-  box(0.95, 0.24, 0.2, M.fabOat, 5.925, 0.38, 4.6, { round: 0.07 });
-  for (const z of [2.55, 3.35, 4.1]) box(0.7, 0.13, 0.76, M.fabOat, 6.03, 0.4, z, { round: 0.06 });
-  box(0.82, 0.13, 0.78, M.fabOat, 6.83, 0.4, 2.48, { round: 0.06 });
-  for (const z of [2.5, 3.3, 4.05]) box(0.18, 0.42, 0.74, M.fabOat, 5.72, 0.48, z, { round: 0.08, rotZ: -0.12 });
-  box(0.75, 0.42, 0.18, M.fabOat, 6.82, 0.48, 2.17, { round: 0.08, rotX: 0.12 });
-  box(0.45, 0.42, 0.14, M.fabRust, 5.86, 0.55, 2.4, { round: 0.07, rotY: 0.5, rotZ: -0.15 });
-  box(0.42, 0.4, 0.14, M.fabSage, 5.86, 0.55, 4.15, { round: 0.07, rotY: -0.4, rotZ: -0.15 });
-  box(0.42, 0.4, 0.14, M.linen, 7.0, 0.55, 2.3, { round: 0.07, rotY: 0.2 });
-  solid(5.45, 1.9, 6.4, 4.7); solid(6.4, 1.9, 7.25, 2.85); blob(6.2, 3.1, 2.3, 3.3, 0.003, 0.35);
+  // L-sofa, 3.00 m long: back to the west, chaise to the north, facing the TV wall
+  {
+    const z0 = 1.85, z1 = 4.85, L = z1 - z0, zc = (z0 + z1) / 2;
+    bx(5.5, 6.35, 0, 0.1, z0 + 0.1, z1 - 0.05, M.dark); bx(6.35, 7.2, 0, 0.1, z0 + 0.1, z0 + 0.9, M.dark);
+    box(0.95, 0.3, L, M.fabOat, 5.925, 0.1, zc, { round: 0.04 });
+    box(0.85, 0.3, 0.95, M.fabOat, 6.825, 0.1, z0 + 0.475, { round: 0.04 });
+    box(0.2, 0.42, L, M.fabOat, 5.55, 0.35, zc, { round: 0.06 });
+    box(1.8, 0.42, 0.2, M.fabOat, 6.35, 0.35, z0 + 0.1, { round: 0.06 });
+    box(0.95, 0.24, 0.2, M.fabOat, 5.925, 0.38, z1 - 0.1, { round: 0.07 });
+    for (const z of [z0 + 0.66, z0 + 1.5, z0 + 2.34]) box(0.7, 0.13, 0.82, M.fabOat, 6.03, 0.4, z, { round: 0.06 });
+    box(0.82, 0.13, 0.78, M.fabOat, 6.83, 0.4, z0 + 0.58, { round: 0.06 });
+    for (const z of [z0 + 0.62, z0 + 1.5, z0 + 2.36]) box(0.18, 0.42, 0.8, M.fabOat, 5.72, 0.48, z, { round: 0.08, rotZ: -0.12 });
+    box(0.75, 0.42, 0.18, M.fabOat, 6.82, 0.48, z0 + 0.27, { round: 0.08, rotX: 0.12 });
+    box(0.45, 0.42, 0.14, M.fabRust, 5.86, 0.55, z0 + 0.5, { round: 0.07, rotY: 0.5, rotZ: -0.15 });
+    box(0.42, 0.4, 0.14, M.fabSage, 5.86, 0.55, z1 - 0.5, { round: 0.07, rotY: -0.4, rotZ: -0.15 });
+    box(0.42, 0.4, 0.14, M.linen, 7.0, 0.55, z0 + 0.4, { round: 0.07, rotY: 0.2 });
+    solid(5.45, z0, 6.4, z1); solid(6.4, z0, 7.25, z0 + 0.95); blob(6.2, zc, 2.3, L + 0.5, 0.003, 0.35);
+  }
   // travertine coffee table + styling
   bx(6.75, 7.6, 0, 0.36, 3.05, 3.95, M.travertine, { round: 0.03 }); solid(6.75, 3.05, 7.6, 3.95); blob(7.17, 3.5, 1.2, 1.2);
   bx(6.9, 7.2, 0.36, 0.4, 3.2, 3.45, M.fabCharcoal); bx(6.92, 7.17, 0.4, 0.43, 3.22, 3.43, M.linen);
   sph(0.09, M.ceramic, 7.35, 0.45, 3.7, { sy: 1.1 }); cyl(0.12, 0.1, 0.05, M.walnut, 7.35, 0.36, 3.35);
-  // lounge chairs facing north
-  armchair(6.75, 5.3, 0, M.boucle); armchair(7.75, 5.3, 0, M.boucle);
-  cyl(0.22, 0.22, 0.02, M.walnut, 7.25, 0.5, 5.65); cyl(0.03, 0.03, 0.5, M.blackMetal, 7.25, 0, 5.65, { seg: 10 }); cyl(0.17, 0.19, 0.02, M.blackMetal, 7.25, 0, 5.65);
-  // floor lamp behind sofa corner
-  cyl(0.15, 0.16, 0.025, M.blackMetal, 5.12, 0, 1.55); cyl(0.01, 0.01, 1.45, M.blackMetal, 5.12, 0.02, 1.55, { seg: 8 });
-  cyl(0.17, 0.22, 0.28, M.shade, 5.12, 1.38, 1.55, { open: true }); solid(4.97, 1.4, 5.27, 1.7);
   // fluted oak TV wall, floating console, TV
   bx(8.70, 8.71, 0, H, 1.6, 5.3, M.oakDark);
   for (let z = 1.62; z < 5.28; z += 0.055) bx(8.675, 8.70, 0, H, z, z + 0.038, M.oakPlain);
@@ -1076,7 +1102,7 @@ const hemi = new THREE.HemisphereLight(0xe2ebf7, 0xc9b69e, 0.28); scene.add(hemi
 const sunDir = new THREE.Vector3(-0.92, 0.38, -0.12).normalize();   // ≈5 pm, low sun from the west
 const sun = new THREE.DirectionalLight(0xffdcb0, 3.2);
 sun.position.copy(CENTER).addScaledVector(sunDir, 40); sun.target.position.copy(CENTER);
-sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 2048 : 4096, TOUCH ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 15, far: 70 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.025; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -1114,7 +1140,7 @@ function applyTime() {
 }
 
 /* ---------------- post-processing (ambient occlusion) ---------------- */
-const useAO = !params.has('noao');
+const useAO = !params.has('noao') && !TOUCH;   // AO is too heavy for phones
 let composer = null, gtao = null;
 if (useAO) {
   const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
@@ -1213,7 +1239,8 @@ setPose(start[0], start[1], start[2] ?? 0, start[3] ?? 0);
 
 const overlay = document.getElementById('overlay'), cross = document.getElementById('cross'), hint = document.getElementById('hint');
 const btnDoll = document.getElementById('btnDoll');
-function walkHint() { hint.textContent = 'Click to look around · WASD to move · Shift to run · Esc to release the mouse · click the minimap to jump'; }
+function walkHint() { hint.textContent = TOUCH ? 'Joystick to move · drag to look around' : 'Click to look around · WASD to move · Shift to run · Esc to release the mouse · click the minimap to jump'; document.body.classList.toggle('walking', mode === 'walk'); }
+const DOLL_HINT = TOUCH ? 'Drag to orbit · pinch to zoom · two-finger drag to pan · tap a room name to walk there' : 'Drag to orbit · scroll to zoom · right-drag to pan · click a room name to walk there';
 function setMode(m) {
   if (m === mode) return;
   mode = m;
@@ -1221,14 +1248,14 @@ function setMode(m) {
     walkPose.p.copy(camera.position); walkPose.yaw = camera.rotation.y; walkPose.pitch = camera.rotation.x;
     plc.unlock(); overlay.classList.add('hidden'); cross.style.display = 'none';
     ceilGroup.visible = false; showLabels(true); world.visible = false; plinth.visible = true; scene.background = DOLL_BG; scene.fog = null;
-    camera.position.set(4.3 + 2.5, 15, 6.6 + 8.5); orbit.target.set(4.3, 0, 6.6); orbit.enabled = true; orbit.update();
+    { const k = camera.aspect < 1 ? Math.min(1.5, 0.7 / camera.aspect) : 1; camera.position.set(4.3 + 2.5 * k, 15 * k, 6.6 + 8.5 * k); } orbit.target.set(4.3, 0, 6.6); orbit.enabled = true; orbit.update();
     btnDoll.firstChild.textContent = 'Walk through';
-    hint.textContent = 'Drag to orbit · scroll to zoom · right-drag to pan · click a room name to walk there';
+    hint.textContent = DOLL_HINT; document.body.classList.remove('walking');
   } else {
     orbit.enabled = false; ceilGroup.visible = true; showLabels(false); world.visible = true; plinth.visible = false; scene.fog = FOG; applyTime();
     setPose(walkPose.p.x, walkPose.p.z, walkPose.yaw, walkPose.pitch);
     btnDoll.firstChild.textContent = 'Dollhouse view';
-    walkHint(); if (!SHOT) overlay.classList.remove('hidden');
+    walkHint(); if (!SHOT && !touchOn) overlay.classList.remove('hidden');
   }
   renderer.shadowMap.needsUpdate = true;
 }
@@ -1236,8 +1263,41 @@ function showLabels(on) { for (const o of labelGroup.children) o.visible = on; f
 function walkTo(s) { walkPose.p.set(s[0], EYE, s[1]); walkPose.yaw = s[2] ?? 0; walkPose.pitch = s[3] ?? 0; if (mode === 'walk') setPose(s[0], s[1], walkPose.yaw, walkPose.pitch); else setMode('walk'); }
 walkPose.p.copy(camera.position); walkPose.yaw = camera.rotation.y;
 
-overlay.addEventListener('click', () => plc.lock());
-renderer.domElement.addEventListener('click', () => { if (mode === 'walk' && !plc.isLocked) plc.lock(); });
+let touchOn = false;   // touch devices: no pointer lock — joystick + drag-to-look instead
+overlay.addEventListener('click', () => { if (TOUCH) { touchOn = true; overlay.classList.add('hidden'); document.body.classList.add('started'); } else plc.lock(); });
+renderer.domElement.addEventListener('click', () => { if (!TOUCH && mode === 'walk' && !plc.isLocked) plc.lock(); });
+
+/* ---- touch: virtual joystick (move) + drag anywhere (look) ---- */
+const stickEl = document.getElementById('stick'), knob = document.getElementById('knob');
+const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
+const STICK_R = 46;
+function stickMove(e) {
+  let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy; const d = Math.hypot(dx, dy);
+  if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+  stick.x = dx / STICK_R; stick.y = dy / STICK_R; knob.style.transform = `translate(${dx}px,${dy}px)`;
+}
+function stickEnd(e) { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; }
+stickEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); stickEl.setPointerCapture(e.pointerId); stick.id = e.pointerId;
+  const b = stickEl.getBoundingClientRect(); stick.cx = b.left + b.width / 2; stick.cy = b.top + b.height / 2; stickMove(e);
+});
+stickEl.addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e); });
+stickEl.addEventListener('pointerup', stickEnd); stickEl.addEventListener('pointercancel', stickEnd);
+const look = { id: null, x: 0, y: 0 };
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!TOUCH || mode !== 'walk' || look.id !== null) return;
+  look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY;
+  if (!touchOn) { touchOn = true; overlay.classList.add('hidden'); document.body.classList.add('started'); }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerId !== look.id || mode !== 'walk') return;
+  const k = 0.0045;
+  camera.rotation.y -= (e.clientX - look.x) * k;
+  camera.rotation.x = Math.max(-1.3, Math.min(1.3, camera.rotation.x - (e.clientY - look.y) * k));
+  look.x = e.clientX; look.y = e.clientY;
+});
+const lookEnd = e => { if (e.pointerId === look.id) look.id = null; };
+renderer.domElement.addEventListener('pointerup', lookEnd); renderer.domElement.addEventListener('pointercancel', lookEnd);
 plc.addEventListener('lock', () => { overlay.classList.add('hidden'); cross.style.display = 'block'; });
 plc.addEventListener('unlock', () => { cross.style.display = 'none'; if (mode === 'walk' && !SHOT) overlay.classList.remove('hidden'); });
 btnDoll.addEventListener('click', () => setMode(mode === 'walk' ? 'doll' : 'walk'));
@@ -1255,10 +1315,12 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 let bob = 0;
 function updateWalk(dt) {
-  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-  const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (!plc.isLocked || (!f && !s)) { camera.position.y += (EYE - camera.position.y) * 0.2; return; }
-  const speed = (keys.ShiftLeft || keys.ShiftRight) ? 3.0 : 1.5;
+  let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let speed = (keys.ShiftLeft || keys.ShiftRight) ? 3.0 : 1.5;
+  const mag = Math.hypot(stick.x, stick.y);
+  if (touchOn && mag > 0.12) { f = -stick.y; s = stick.x; speed = mag > 0.95 ? 2.6 : 1.5 * Math.min(1, mag / 0.8); }
+  if (!(plc.isLocked || touchOn) || (!f && !s)) { camera.position.y += (EYE - camera.position.y) * 0.2; return; }
   camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
   right.crossVectors(fwd, camera.up).normalize();
   const mv = fwd.multiplyScalar(f).add(right.multiplyScalar(s)).normalize().multiplyScalar(speed * dt);
@@ -1287,7 +1349,7 @@ addEventListener('resize', () => {
 applyTime();
 if (params.has('doll')) setMode('doll');
 if (SHOT) { overlay.classList.add('hidden'); }
-walkHint(); if (mode === 'doll') hint.textContent = 'Drag to orbit · scroll to zoom · right-drag to pan · click a room name to walk there';
+walkHint(); if (mode === 'doll') { hint.textContent = DOLL_HINT; document.body.classList.remove('walking'); }
 
 const clock = new THREE.Clock();
 function tick() {
